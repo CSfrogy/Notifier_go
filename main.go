@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"net/http"
+)
 
 const (
 	appVersion = "0.1.0"
@@ -14,7 +17,6 @@ type Notification struct {
 	Channel   string
 	isUrgent  bool
 }
-
 
 func FormatNotification(recipient, subject, body, channel string) string {
 	return fmt.Sprintf("to:%s | subject: %s | body: %s | channel: %s", recipient, subject, body, channel)
@@ -37,6 +39,12 @@ func (n Notification) Format() string {
 	return fmt.Sprintf("to:%s | subject: %s | body: %s | channel: %s", n.Recipient, n.Subject, n.Body, n.Channel)
 }
 
+func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
+	fmt.Println(appName, "v"+appVersion, "is running")
+	fmt.Fprintf(w, "OK")
+
+}
+
 func main() {
 	n := Notification{
 		Recipient: "user@example.com",
@@ -56,4 +64,10 @@ func main() {
 
 	fmt.Println(message, status)
 	fmt.Println(n.Format())
+
+	http.HandleFunc("/health", healthCheckHandler)
+	fmt.Println("Starting server on :8080")
+	if err := http.ListenAndServe(":8080", nil); err != nil {
+		fmt.Println("Error starting server:", err)
+	}
 }
