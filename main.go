@@ -40,34 +40,36 @@ func (n Notification) Format() string {
 }
 
 func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println(appName, "v"+appVersion, "is running")
-	fmt.Fprintf(w, "OK")
-
+	fmt.Fprintln(w, appName, "v"+appVersion, "is running")
+	fmt.Fprintln(w, "OK\n")
 }
 
-func main() {
+func notificationHandler(w http.ResponseWriter, r *http.Request) {
 	n := Notification{
 		Recipient: "user@example.com",
 		Subject:   "Deploy done",
 		Body:      "v1.2.3 deployed",
 		Channel:   "email",
-		isUrgent:  true,
 	}
 
 	err := n.Validate()
 	if err != nil {
-		fmt.Println("Error:", err)
+		fmt.Fprintf(w, "Error: %v\n", err)
 		return
 	}
-
 	message, status := n.Send()
+	fmt.Fprintf(w, "Message: %s, Status: %s\n", message, status)
+	fmt.Fprintf(w, "Formatted Notification: %s\n", n.Format())
+}
 
-	fmt.Println(message, status)
-	fmt.Println(n.Format())
-
+func main() {
 	http.HandleFunc("/health", healthCheckHandler)
+	http.HandleFunc("/api/notifications", notificationHandler)
+
 	fmt.Println("Starting server on :8080")
-	if err := http.ListenAndServe(":8080", nil); err != nil {
-		fmt.Println("Error starting server:", err)
+
+	errServer := http.ListenAndServe(":8080", nil)
+	if errServer != nil {
+		fmt.Println("Error starting server:", errServer)
 	}
 }
