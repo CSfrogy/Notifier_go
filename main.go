@@ -50,13 +50,17 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 		Version: appVersion,
 		Status:  "available",
 	}
+	//json marshal make the go object into json format
 	js, err := json.Marshal(data)
+
 	if err != nil {
 		fmt.Println("Marshal error:", err)
 		return
 	}
-
+	//set the content type to application/json and write the json response
+	//it tells the client that the response in this kind of data format
 	w.Header().Set("Content-Type", "application/json")
+	//write the json bytes to the response writer
 	w.Write(js)
 }
 
