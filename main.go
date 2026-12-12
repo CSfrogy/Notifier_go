@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 )
@@ -39,9 +40,24 @@ func (n Notification) Format() string {
 	return fmt.Sprintf("to:%s | subject: %s | body: %s | channel: %s", n.Recipient, n.Subject, n.Body, n.Channel)
 }
 
-func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintln(w, appName, "v"+appVersion, "is running")
-	fmt.Fprintln(w, "OK\n")
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	data := struct {
+		App     string `json:"app"`
+		Version string `json:"version"`
+		Status  string `json:"status"`
+	}{
+		App:     appName,
+		Version: appVersion,
+		Status:  "available",
+	}
+	js, err := json.Marshal(data)
+	if err != nil {
+		fmt.Println("Marshal error:", err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(js)
 }
 
 func notificationHandler(w http.ResponseWriter, r *http.Request) {
@@ -53,17 +69,19 @@ func notificationHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	err := n.Validate()
+
 	if err != nil {
 		fmt.Fprintf(w, "Error: %v\n", err)
 		return
 	}
+
 	message, status := n.Send()
 	fmt.Fprintf(w, "Message: %s, Status: %s\n", message, status)
 	fmt.Fprintf(w, "Formatted Notification: %s\n", n.Format())
 }
 
 func main() {
-	http.HandleFunc("/health", healthCheckHandler)
+	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/api/notifications", notificationHandler)
 
 	fmt.Println("Starting server on :8080")
