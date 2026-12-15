@@ -70,11 +70,18 @@ func notificationHandler(w http.ResponseWriter, r *http.Request) {
 		Subject:   "Deploy done",
 		Body:      "v1.2.3 deployed",
 		Channel:   "email",
+		isUrgent:  false,
 	}
 
 	err := n.Validate()
 
 	if err != nil {
+		err := n.Validate()
+
+		if err != nil {
+			fmt.Fprintf(w, "Error: %v\n", err)
+			return
+		}
 		fmt.Fprintf(w, "Error: %v\n", err)
 		return
 	}
