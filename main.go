@@ -40,30 +40,6 @@ func (n Notification) Format() string {
 	return fmt.Sprintf("to:%s | subject: %s | body: %s | channel: %s", n.Recipient, n.Subject, n.Body, n.Channel)
 }
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
-	data := struct {
-		App     string `json:"app"`
-		Version string `json:"version"`
-		Status  string `json:"status"`
-	}{
-		App:     appName,
-		Version: appVersion,
-		Status:  "available",
-	}
-	//json marshal make the go object into json format
-	js, err := json.Marshal(data)
-
-	if err != nil {
-		fmt.Println("Marshal error:", err)
-		return
-	}
-	//set the content type to application/json and write the json response
-	//it tells the client that the response in this kind of data format
-	w.Header().Set("Content-Type", "application/json")
-	//write the json bytes to the response writer
-	w.Write(js)
-}
-
 func notificationHandler(w http.ResponseWriter, r *http.Request) {
 	n := Notification{
 		Recipient: "user@example.com",
@@ -90,13 +66,54 @@ func notificationHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "Message: %s, Status: %s\n", message, status)
 	fmt.Fprintf(w, "Formatted Notification: %s\n", n.Format())
 }
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	data := struct {
+		App     string `json:"app"`
+		Version string `json:"version"`
+		Status  string `json:"status"`
+	}{
+		App:     appName,
+		Version: appVersion,
+		Status:  "available",
+	}
+	//json marshal make the go object into json format
+	js, err := json.Marshal(data)
+
+	if err != nil {
+		fmt.Println("Marshal error:", err)
+		return
+	}
+	//set the content type to application/json and write the json response
+	//it tells the client that the response in this kind of data format
+	w.Header().Set("Content-Type", "application/json")
+	//write the json bytes to the response writer
+	w.Write(js)
+}
 
 func main() {
+	n := Notification{
+		Recipient: "user@mail.com",
+		Subject:   "Deploy done",
+		Body:      "v1.2.3 deployed",
+		Channel:   "email",
+	}
+
+	if n.Recipient == "" || n.Subject == "" || n.Body == "" || n.Channel == "" {
+		fmt.Println("Error: missing required field")
+		return
+	}
+
+	message, status := n.Send()
+
+
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/api/notifications", notificationHandler)
 
 	fmt.Println("Starting server on :8080")
 
+
+	fmt.Println("Message:", message)
+	fmt.Println("Status:", status)
 	errServer := http.ListenAndServe(":8080", nil)
 	if errServer != nil {
 		fmt.Println("Error starting server:", errServer)
